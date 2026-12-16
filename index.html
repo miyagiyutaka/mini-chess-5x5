@@ -16,6 +16,12 @@
   .black{color:#111;text-shadow:0 1px 1px #fff8}
   #status{font-weight:700;margin:14px 0;min-height:1.4em}
   button.action{font-size:16px;padding:8px 18px;border-radius:999px;border:0;background:#6b4a2b;color:#fff;cursor:pointer}
+  #banner{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(43,33,24,.55);z-index:10}
+  #banner .card{background:#fff8ec;border-radius:20px;padding:28px 36px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+  #banner .big{font-size:44px;font-weight:900;letter-spacing:.04em}
+  #banner .sub{margin:8px 0 18px;font-size:18px}
+  .guide{max-width:340px;background:#fff8ec;border:1px solid #d8c39a;border-radius:14px;padding:14px 18px;margin-top:20px;line-height:1.7}
+  .guide h2{font-size:18px;margin:0 0 6px}.guide ul{margin:0;padding-left:20px}
   @media(max-width:380px){#board{grid-template-columns:repeat(5,56px);grid-template-rows:repeat(5,56px)}.sq{font-size:36px}}
 </style>
 </head>
@@ -32,6 +38,29 @@
   </select>
 </label>
 <button class="action" onclick="reset()">最初から</button>
+<div class="guide">
+  <h2>あそびかた</h2>
+  <ul>
+    <li>白い駒をタップすると、動ける場所が緑で光ります</li>
+    <li>光った場所をタップすると、そこへ動きます</li>
+    <li>相手のキングを逃げられない状態にしたらチェックメイトで勝ちです</li>
+    <li>ポーンが一番奥まで進むとクイーンになります</li>
+  </ul>
+  <h2>駒の動き</h2>
+  <ul>
+    <li>♚ キング：まわり1マス</li>
+    <li>♛ クイーン：たて・よこ・ななめ</li>
+    <li>♜ ルーク：たて・よこ</li>
+    <li>♝ ビショップ：ななめ</li>
+    <li>♞ ナイト：L字にジャンプ</li>
+    <li>♟ ポーン：前に1マス、取る時はななめ前</li>
+  </ul>
+</div>
+<div id="banner"><div class="card">
+  <div class="big" id="bannerBig"></div>
+  <div class="sub" id="bannerSub"></div>
+  <button class="action" onclick="reset()">もう一回あそぶ</button>
+</div></div>
 <script>
 const glyph={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};
 const value={K:1000,Q:9,R:5,B:3,N:3,P:1};
@@ -44,7 +73,9 @@ function reset(){
     ['P','P','P','P','P'],
     ['R','N','K','B','Q']
   ];
-  turn='w';selected=null;over=false;render('あなたの番です');
+  turn='w';selected=null;over=false;
+  document.getElementById('banner').style.display='none';
+  render('あなたの番です');
 }
 const inside=(r,c)=>r>=0&&r<5&&c>=0&&c<5;
 const colorOf=p=>p?(p===p.toUpperCase()?'w':'b'):null;
@@ -119,10 +150,22 @@ function bestMove(){
   }
   return best;
 }
+function showBanner(big,sub){
+  document.getElementById('bannerBig').textContent=big;
+  document.getElementById('bannerSub').textContent=sub;
+  document.getElementById('banner').style.display='flex';
+}
 function finishIfEnded(col){
   if(legalMoves(board,col).length)return false;
   over=true;
-  render(inCheck(board,col)?(col==='w'?'チェックメイト。コンピュータの勝ちです':'チェックメイト。あなたの勝ちです！'):'ステイルメイト。引き分けです');
+  if(inCheck(board,col)){
+    const msg=col==='w'?'コンピュータの勝ちです':'あなたの勝ちです！';
+    render('チェックメイト。'+msg);
+    showBanner('チェックメイト',msg);
+  }else{
+    render('ステイルメイト。引き分けです');
+    showBanner('引き分け','動ける手がなくなりました');
+  }
   return true;
 }
 function clickSq(r,c){
