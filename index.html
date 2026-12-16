@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Chess 5×5</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#f3ead9;color:#2b2118;display:flex;flex-direction:column;align-items:center;padding:20px}
+  h1{margin:4px 0} p{margin:4px 0 14px}
+  #board{display:grid;grid-template-columns:repeat(5,64px);grid-template-rows:repeat(5,64px);border:4px solid #6b4a2b;border-radius:8px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+  .sq{border:0;font-size:42px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+  .light{background:#f0d9b5}.dark{background:#b58863}
+  .sel{outline:4px solid #2e9e5b;outline-offset:-4px}
+  .hint{box-shadow:inset 0 0 0 4px rgba(46,158,91,.75)}
+  .white{color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
+  .black{color:#111;text-shadow:0 1px 1px #fff8}
+  #status{font-weight:700;margin:14px 0;min-height:1.4em}
+  button.action{font-size:16px;padding:8px 18px;border-radius:999px;border:0;background:#6b4a2b;color:#fff;cursor:pointer}
+  @media(max-width:380px){#board{grid-template-columns:repeat(5,56px);grid-template-rows:repeat(5,56px)}.sq{font-size:36px}}
+</style>
+</head>
+<body>
+<h1>Mini Chess 5×5</h1>
+<p>5×5の盤で遊ぶ、ちいさなチェス。あなたは白、相手はコンピュータです。</p>
+<div id="board"></div>
+<div id="status"></div>
+<button class="action" onclick="reset()">最初から</button>
+<script>
+const glyph={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};
+const value={K:1000,Q:9,R:5,B:3,N:3,P:1};
+let board,turn,selected,over;
+function reset(){
+  board=[
+    ['r','n','k','b','q'],
+    ['p','p','p','p','p'],
+    ['','','','',''],
+    ['P','P','P','P','P'],
+    ['R','N','K','B','Q']
+  ];
+  turn='w';selected=null;over=false;render('あなたの番です');
+}
+const inside=(r,c)=>r>=0&&r<5&&c>=0&&c<5;
+const colorOf=p=>p?(p===p.toUpperCase()?'w':'b'):null;
+function pseudo(b,r,c){
+  const p=b[r][c];if(!p)return[];
+  const col=colorOf(p),t=p.toUpperCase(),out=[];
+  const add=(rr,cc)=>{if(!inside(rr,cc))return false;const q=b[rr][cc];if(!q){out.push([rr,cc]);return true;}if(colorOf(q)!==col)out.push([rr,cc]);return false;};
+  if(t==='P'){
+    const d=col==='w'?-1:1;
+    if(inside(r+d,c)&&!b[r+d][c])out.push([r+d,c]);
+    for(const dc of[-1,1])if(inside(r+d,c+dc)&&b[r+d][c+dc]&&colorOf(b[r+d][c+dc])!==col)out.push([r+d,c+dc]);
+  }else if(t==='N'){
+    for(const[dr,dc]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r+dr,c+dc);
+  }else if(t==='K'){
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(dr||dc)add(r+dr,c+dc);
+  }else{
+    const dirs=t==='R'?[[-1,0],[1,0],[0,-1],[0,1]]:t==='B'?[[-1,-1],[-1,1],[1,-1],[1,1]]:[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+    for(const[dr,dc]of dirs){let rr=r+dr,cc=c+dc;while(add(rr,cc)){rr+=dr;cc+=dc;}}
+  }
+  return out;
+}
+function apply(b,fr,fc,tr,tc){
+  const nb=b.map(row=>row.slice());let p=nb[fr][fc];nb[fr][fc]='';
+  if(p==='P'&&tr===0)p='Q';if(p==='p'&&tr===4)p='q';
+  nb[tr][tc]=p;return nb;
+}
+function inCheck(b,col){
+  let kr=-1,kc=-1;
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++)if(b[r][c]===(col==='w'?'K':'k')){kr=r;kc=c;}
+  if(kr<0)return true;
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++)if(b[r][c]&&colorOf(b[r][c])!==col)
+    if(pseudo(b,r,c).some(([rr,cc])=>rr===kr&&cc===kc))return true;
+  return false;
+}
+function legalMoves(b,col){
+  const out=[];
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++)if(b[r][c]&&colorOf(b[r][c])===col)
+    for(const[tr,tc]of pseudo(b,r,c))if(!inCheck(apply(b,r,c,tr,tc),col))out.push([r,c,tr,tc]);
+  return out;
+}
+function score(b){
+  let s=0;for(const row of b)for(const p of row)if(p)s+=(colorOf(p)==='b'?1:-1)*value[p.toUpperCase()];
+  return s;
+}
+function bestMove(){
+  let best=null,bestScore=-1e9;
+  for(const m of legalMoves(board,'b')){
+    const b1=apply(board,...m);
+    const replies=legalMoves(b1,'w');
+    let s;
+    if(!replies.length)s=inCheck(b1,'w')?9999:0;
+    else s=Math.min(...replies.map(r=>score(apply(b1,...r))));
+    s+=Math.random()*0.01;
+    if(s>bestScore){bestScore=s;best=m;}
+  }
+  return best;
+}
+function finishIfEnded(col){
+  if(legalMoves(board,col).length)return false;
+  over=true;
+  render(inCheck(board,col)?(col==='w'?'チェックメイト。コンピュータの勝ちです':'チェックメイト。あなたの勝ちです！'):'ステイルメイト。引き分けです');
+  return true;
+}
+function clickSq(r,c){
+  if(over||turn!=='w')return;
+  if(selected){
+    const[fr,fc]=selected;
+    if(legalMoves(board,'w').some(m=>m[0]===fr&&m[1]===fc&&m[2]===r&&m[3]===c)){
+      board=apply(board,fr,fc,r,c);selected=null;turn='b';
+      if(finishIfEnded('b'))return;
+      render('コンピュータが考えています…');
+      setTimeout(()=>{
+        const m=bestMove();if(m)board=apply(board,...m);
+        turn='w';if(!finishIfEnded('w'))render(inCheck(board,'w')?'チェック！あなたの番です':'あなたの番です');
+      },350);
+      return;
+    }
+  }
+  selected=(board[r][c]&&colorOf(board[r][c])==='w')?[r,c]:null;
+  render('あなたの番です');
+}
+function render(msg){
+  document.getElementById('status').textContent=msg;
+  const el=document.getElementById('board');el.innerHTML='';
+  const hints=selected?legalMoves(board,'w').filter(m=>m[0]===selected[0]&&m[1]===selected[1]).map(m=>m[2]+','+m[3]):[];
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++){
+    const btn=document.createElement('button');
+    btn.className='sq '+(((r+c)%2)?'dark':'light');
+    if(selected&&selected[0]===r&&selected[1]===c)btn.classList.add('sel');
+    if(hints.includes(r+','+c))btn.classList.add('hint');
+    const p=board[r][c];
+    if(p){btn.textContent=glyph[p.toUpperCase()];btn.classList.add(colorOf(p)==='w'?'white':'black');}
+    btn.onclick=()=>clickSq(r,c);
+    el.appendChild(btn);
+  }
+}
+reset();
+</script>
+</body>
+</html>
