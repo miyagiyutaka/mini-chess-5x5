@@ -24,6 +24,13 @@
 <p>5×5の盤で遊ぶ、ちいさなチェス。あなたは白、相手はコンピュータです。</p>
 <div id="board"></div>
 <div id="status"></div>
+<label>コンピュータの強さ
+  <select id="level">
+    <option value="1">やさしい</option>
+    <option value="3" selected>ふつう</option>
+    <option value="4">つよい</option>
+  </select>
+</label>
 <button class="action" onclick="reset()">最初から</button>
 <script>
 const glyph={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};
@@ -79,18 +86,35 @@ function legalMoves(b,col){
   return out;
 }
 function score(b){
-  let s=0;for(const row of b)for(const p of row)if(p)s+=(colorOf(p)==='b'?1:-1)*value[p.toUpperCase()];
+  let s=0;
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++){
+    const p=b[r][c];if(!p)continue;
+    const center=0.08*(2-Math.abs(2-r))+0.08*(2-Math.abs(2-c));
+    const advance=p.toUpperCase()==='P'?0.12*(colorOf(p)==='b'?r:4-r):0;
+    s+=(colorOf(p)==='b'?1:-1)*(value[p.toUpperCase()]+center+advance);
+  }
   return s;
 }
+function search(b,depth,alpha,beta,col){
+  const moves=legalMoves(b,col);
+  if(!moves.length)return inCheck(b,col)?(col==='w'?9999-depth:-9999+depth):0;
+  if(depth===0)return score(b);
+  if(col==='b'){
+    let best=-1e9;
+    for(const m of moves){best=Math.max(best,search(apply(b,...m),depth-1,alpha,beta,'w'));alpha=Math.max(alpha,best);if(beta<=alpha)break;}
+    return best;
+  }
+  let best=1e9;
+  for(const m of moves){best=Math.min(best,search(apply(b,...m),depth-1,alpha,beta,'b'));beta=Math.min(beta,best);if(beta<=alpha)break;}
+  return best;
+}
 function bestMove(){
+  const depth=Number(document.getElementById('level').value);
+  const moves=legalMoves(board,'b');
+  if(depth===1&&Math.random()<0.35)return moves[Math.floor(Math.random()*moves.length)];
   let best=null,bestScore=-1e9;
-  for(const m of legalMoves(board,'b')){
-    const b1=apply(board,...m);
-    const replies=legalMoves(b1,'w');
-    let s;
-    if(!replies.length)s=inCheck(b1,'w')?9999:0;
-    else s=Math.min(...replies.map(r=>score(apply(b1,...r))));
-    s+=Math.random()*0.01;
+  for(const m of moves){
+    const s=search(apply(board,...m),depth-1,-1e9,1e9,'w')+Math.random()*0.01;
     if(s>bestScore){bestScore=s;best=m;}
   }
   return best;
