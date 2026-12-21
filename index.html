@@ -20,6 +20,8 @@
   .white{color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
   .black{color:#141414;text-shadow:0 1px 1px rgba(255,255,255,.55)}
   #status{font-weight:700;margin:16px 0 4px;min-height:1.5em;font-size:17px;text-align:center}
+  #guide{background:#fff3d6;border:1px solid #e3c98a;color:#5c451c;border-radius:999px;padding:8px 18px;font-size:15px;font-weight:700;margin:2px 0 6px;min-height:1.4em;text-align:center;transition:opacity .3s}
+  #guide:empty{opacity:0}
   #record{color:#6b5636;font-size:14px;margin:0 0 14px}
   .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
   .controls label{font-size:15px;color:#4a3820}
@@ -43,6 +45,7 @@
 <p class="sub">5×5の盤で遊ぶ、ちいさなチェス。<br>あなたは白、相手はコンピュータです。</p>
 <div id="board"></div>
 <div id="status"></div>
+<div id="guide"></div>
 <div id="record"></div>
 <div class="controls">
   <label>強さ
@@ -82,7 +85,8 @@
 <script>
 const glyph={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};
 const value={K:1000,Q:9,R:5,B:3,N:3,P:1};
-let board,turn,selected,over,lastMove=null;
+let board,turn,selected,over,lastMove=null,playerMoves=0;
+function setGuide(msg){document.getElementById('guide').textContent=msg||'';}
 let muted=localStorage.getItem('miniChessMuted')==='1';
 let audioCtx=null;
 function beep(freq,dur,type,vol,delay){
@@ -127,7 +131,7 @@ function reset(){
     ['P','P','P','P','P'],
     ['R','N','K','B','Q']
   ];
-  turn='w';selected=null;over=false;lastMove=null;showRecord();
+  turn='w';selected=null;over=false;lastMove=null;playerMoves=0;showRecord();setGuide('👉 まずは白い駒をタップしてね');
   document.getElementById('muteBtn').textContent=muted?'🔇 音なし':'🔊 音あり';
   document.getElementById('banner').style.display='none';
   render('あなたの番です');
@@ -217,10 +221,12 @@ function finishIfEnded(col){
     const msg=col==='w'?'コンピュータの勝ちです':'あなたの勝ちです！';
     addRecord(col==='w'?'l':'w');
     if(col==='w')sndLose();else sndWin();
+    setGuide(col==='w'?'おつかれさま！次は勝てるよ 💪':'すごい！おめでとう 🎉');
     render('チェックメイト。'+msg);
     showBanner('チェックメイト',msg);
   }else{
     addRecord('d');sndCheck();
+    setGuide('よく守ったね！引き分けだよ');
     render('ステイルメイト。引き分けです');
     showBanner('引き分け','動ける手がなくなりました');
   }
@@ -232,20 +238,34 @@ function clickSq(r,c){
     const[fr,fc]=selected;
     if(legalMoves(board,'w').some(m=>m[0]===fr&&m[1]===fc&&m[2]===r&&m[3]===c)){
       const captured=!!board[r][c];
-      board=apply(board,fr,fc,r,c);selected=null;turn='b';lastMove=[fr,fc,r,c];
+      const promoted=board[fr][fc]==='P'&&r===0;
+      board=apply(board,fr,fc,r,c);selected=null;turn='b';lastMove=[fr,fc,r,c];playerMoves++;
+      if(promoted)setGuide('👑 クイーンに変身！強くなったね');
+      else if(inCheck(board,'b'))setGuide('チェック！相手の王様を狙ってるよ');
+      else if(captured)setGuide('やった！駒を取ったよ 🎉');
+      else if(playerMoves===1)setGuide('いいね！相手の番だよ');
+      else setGuide('');
       if(captured)sndCapture();else sndMove();
       if(finishIfEnded('b'))return;
       render('コンピュータが考えています…');
       setTimeout(()=>{
-        const m=bestMove();
-        if(m){const cap=!!board[m[2]][m[3]];board=apply(board,...m);lastMove=m;if(cap)sndCapture();else sndMove();}
-        turn='w';if(!finishIfEnded('w')){const chk=inCheck(board,'w');if(chk)sndCheck();render(chk?'チェック！あなたの番です':'あなたの番です');}
+        const m=bestMove();let capPiece='';
+        if(m){capPiece=board[m[2]][m[3]];board=apply(board,...m);lastMove=m;if(capPiece)sndCapture();else sndMove();}
+        turn='w';if(!finishIfEnded('w')){const chk=inCheck(board,'w');if(chk){sndCheck();setGuide('⚠️ 王様が狙われてる！守ってね');}
+          else if(capPiece==='Q')setGuide('クイーンを取られちゃった…まだ諦めないで！');
+          else if(capPiece)setGuide('駒を取られちゃった。まだ大丈夫、取り返そう');
+          else if(score(board)>4)setGuide('少し不利だけど、まだ逆転できるよ');
+          else if(playerMoves<2)setGuide('👉 白い駒をタップしてね');
+          render(chk?'チェック！あなたの番です':'あなたの番です');}
       },350);
       return;
     }
   }
   selected=(board[r][c]&&colorOf(board[r][c])==='w')?[r,c]:null;
-  if(selected)sndSelect();
+  if(selected){sndSelect();
+    const canMove=legalMoves(board,'w').some(m=>m[0]===r&&m[1]===c);
+    setGuide(canMove?'緑のマスに動けるよ。タップしてみて':'その駒は今動けないよ。別の駒を試してね');
+  }else if(playerMoves<2)setGuide('👉 白い駒をタップしてね');
   render('あなたの番です');
 }
 function render(msg){
