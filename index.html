@@ -3,41 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mini Chess 5×5</title>
+<title>Mini Chess 5×5｜ちいさなチェス</title>
+<meta name="description" content="5×5の盤で遊ぶ、ちいさなチェス。スマホでそのまま遊べます。">
 <style>
-  body{font-family:system-ui,sans-serif;margin:0;background:#f3ead9;color:#2b2118;display:flex;flex-direction:column;align-items:center;padding:20px}
-  h1{margin:4px 0} p{margin:4px 0 14px}
-  #board{display:grid;grid-template-columns:repeat(5,64px);grid-template-rows:repeat(5,64px);border:4px solid #6b4a2b;border-radius:8px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.2)}
-  .sq{border:0;font-size:42px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;color:#2b2118;display:flex;flex-direction:column;align-items:center;padding:24px 16px 32px;background:linear-gradient(180deg,#f7efdc,#efe0c3);min-height:100vh}
+  h1{margin:0;font-size:30px;letter-spacing:.02em}
+  .sub{margin:6px 0 16px;color:#6b5636;text-align:center;line-height:1.6;font-size:15px}
+  #board{display:grid;grid-template-columns:repeat(5,min(17vw,68px));grid-template-rows:repeat(5,min(17vw,68px));border:5px solid #6b4a2b;border-radius:12px;overflow:hidden;box-shadow:0 12px 30px rgba(80,55,20,.28)}
+  .sq{border:0;font-size:min(11vw,44px);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:filter .12s}
+  .sq:active{filter:brightness(1.12)}
   .light{background:#f0d9b5}.dark{background:#b58863}
   .sel{outline:4px solid #2e9e5b;outline-offset:-4px}
-  .hint{box-shadow:inset 0 0 0 4px rgba(46,158,91,.75)}
+  .hint{box-shadow:inset 0 0 0 4px rgba(46,158,91,.8)}
+  .last{box-shadow:inset 0 0 0 4px rgba(247,201,72,.9)}
   .white{color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
-  .black{color:#111;text-shadow:0 1px 1px #fff8}
-  #status{font-weight:700;margin:14px 0;min-height:1.4em}
-  button.action{font-size:16px;padding:8px 18px;border-radius:999px;border:0;background:#6b4a2b;color:#fff;cursor:pointer}
-  #banner{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(43,33,24,.55);z-index:10}
-  #banner .card{background:#fff8ec;border-radius:20px;padding:28px 36px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.35)}
-  #banner .big{font-size:44px;font-weight:900;letter-spacing:.04em}
-  #banner .sub{margin:8px 0 18px;font-size:18px}
-  .guide{max-width:340px;background:#fff8ec;border:1px solid #d8c39a;border-radius:14px;padding:14px 18px;margin-top:20px;line-height:1.7}
-  .guide h2{font-size:18px;margin:0 0 6px}.guide ul{margin:0;padding-left:20px}
-  @media(max-width:380px){#board{grid-template-columns:repeat(5,56px);grid-template-rows:repeat(5,56px)}.sq{font-size:36px}}
+  .black{color:#141414;text-shadow:0 1px 1px rgba(255,255,255,.55)}
+  #status{font-weight:700;margin:16px 0 4px;min-height:1.5em;font-size:17px;text-align:center}
+  #record{color:#6b5636;font-size:14px;margin:0 0 14px}
+  .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+  .controls label{font-size:15px;color:#4a3820}
+  select{font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid #c9ab7c;background:#fff8ec;color:#2b2118}
+  button.action{font-size:16px;padding:11px 22px;border-radius:999px;border:0;background:#6b4a2b;color:#fff;cursor:pointer;font-weight:700;box-shadow:0 4px 12px rgba(80,55,20,.3);transition:transform .1s}
+  button.action:active{transform:scale(.96)}
+  button.ghost{background:#fff8ec;color:#6b4a2b;border:1px solid #c9ab7c;box-shadow:none;padding:10px 16px}
+  #banner{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(43,33,24,.55);z-index:10;padding:20px}
+  #banner .card{background:#fff8ec;border-radius:20px;padding:30px 34px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.35);max-width:340px;width:100%}
+  #banner .big{font-size:40px;font-weight:900;letter-spacing:.04em}
+  #banner .sub{margin:8px 0 18px;font-size:17px}
+  .guide{width:100%;max-width:360px;background:rgba(255,248,236,.85);border:1px solid #d8c39a;border-radius:14px;padding:16px 20px;margin-top:22px;line-height:1.75;font-size:15px}
+  .guide h2{font-size:17px;margin:10px 0 6px}.guide h2:first-child{margin-top:0}
+  .guide ul{margin:0;padding-left:20px}
+  footer{margin-top:26px;color:#8a714c;font-size:14px;text-align:center;line-height:1.9}
+  footer a{color:#6b4a2b;font-weight:700}
 </style>
 </head>
 <body>
-<h1>Mini Chess 5×5</h1>
-<p>5×5の盤で遊ぶ、ちいさなチェス。あなたは白、相手はコンピュータです。</p>
+<h1>♞ Mini Chess 5×5</h1>
+<p class="sub">5×5の盤で遊ぶ、ちいさなチェス。<br>あなたは白、相手はコンピュータです。</p>
 <div id="board"></div>
 <div id="status"></div>
-<label>コンピュータの強さ
-  <select id="level">
-    <option value="1">やさしい</option>
-    <option value="3" selected>ふつう</option>
-    <option value="4">つよい</option>
-  </select>
-</label>
-<button class="action" onclick="reset()">最初から</button>
+<div id="record"></div>
+<div class="controls">
+  <label>強さ
+    <select id="level">
+      <option value="1">やさしい</option>
+      <option value="3" selected>ふつう</option>
+      <option value="4">つよい</option>
+    </select>
+  </label>
+  <button class="action" onclick="reset()">最初から</button>
+  <button class="action ghost" id="muteBtn" onclick="toggleMute()">🔊 音あり</button>
+</div>
 <div class="guide">
   <h2>あそびかた</h2>
   <ul>
@@ -56,6 +73,7 @@
     <li>♟ ポーン：前に1マス、取る時はななめ前</li>
   </ul>
 </div>
+<footer>作った人：miyagiyutaka<br><a href="https://miyagiyutaka.github.io/target-shooting/">🎯 的当てシューティングも遊ぶ</a></footer>
 <div id="banner"><div class="card">
   <div class="big" id="bannerBig"></div>
   <div class="sub" id="bannerSub"></div>
@@ -64,7 +82,43 @@
 <script>
 const glyph={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};
 const value={K:1000,Q:9,R:5,B:3,N:3,P:1};
-let board,turn,selected,over;
+let board,turn,selected,over,lastMove=null;
+let muted=localStorage.getItem('miniChessMuted')==='1';
+let audioCtx=null;
+function beep(freq,dur,type,vol,delay){
+  if(muted)return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended')audioCtx.resume();
+    const t=audioCtx.currentTime+(delay||0);
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type||'sine';o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||0.08,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const sndSelect=()=>beep(660,0.07,'sine',0.05);
+const sndMove=()=>beep(320,0.1,'triangle',0.09);
+const sndCapture=()=>{beep(180,0.14,'square',0.06);beep(520,0.1,'triangle',0.07,0.05);};
+const sndCheck=()=>{beep(880,0.12,'sine',0.08);beep(880,0.12,'sine',0.08,0.16);};
+const sndWin=()=>[523,659,784,1047].forEach((f,i)=>beep(f,0.22,'triangle',0.09,i*0.14));
+const sndLose=()=>[392,330,262].forEach((f,i)=>beep(f,0.25,'triangle',0.08,i*0.18));
+function toggleMute(){
+  muted=!muted;localStorage.setItem('miniChessMuted',muted?'1':'0');
+  document.getElementById('muteBtn').textContent=muted?'🔇 音なし':'🔊 音あり';
+  if(!muted)sndSelect();
+}
+function loadRecord(){
+  try{return JSON.parse(localStorage.getItem('miniChessRecord'))||{w:0,l:0,d:0};}catch(e){return{w:0,l:0,d:0};}
+}
+function showRecord(){
+  const r=loadRecord();
+  document.getElementById('record').textContent='これまでの記録：'+r.w+'勝 '+r.l+'敗 '+r.d+'引き分け';
+}
+function addRecord(kind){
+  const r=loadRecord();r[kind]++;localStorage.setItem('miniChessRecord',JSON.stringify(r));showRecord();
+}
 function reset(){
   board=[
     ['r','n','k','b','q'],
@@ -73,7 +127,8 @@ function reset(){
     ['P','P','P','P','P'],
     ['R','N','K','B','Q']
   ];
-  turn='w';selected=null;over=false;
+  turn='w';selected=null;over=false;lastMove=null;showRecord();
+  document.getElementById('muteBtn').textContent=muted?'🔇 音なし':'🔊 音あり';
   document.getElementById('banner').style.display='none';
   render('あなたの番です');
 }
@@ -160,9 +215,12 @@ function finishIfEnded(col){
   over=true;
   if(inCheck(board,col)){
     const msg=col==='w'?'コンピュータの勝ちです':'あなたの勝ちです！';
+    addRecord(col==='w'?'l':'w');
+    if(col==='w')sndLose();else sndWin();
     render('チェックメイト。'+msg);
     showBanner('チェックメイト',msg);
   }else{
+    addRecord('d');sndCheck();
     render('ステイルメイト。引き分けです');
     showBanner('引き分け','動ける手がなくなりました');
   }
@@ -173,17 +231,21 @@ function clickSq(r,c){
   if(selected){
     const[fr,fc]=selected;
     if(legalMoves(board,'w').some(m=>m[0]===fr&&m[1]===fc&&m[2]===r&&m[3]===c)){
-      board=apply(board,fr,fc,r,c);selected=null;turn='b';
+      const captured=!!board[r][c];
+      board=apply(board,fr,fc,r,c);selected=null;turn='b';lastMove=[fr,fc,r,c];
+      if(captured)sndCapture();else sndMove();
       if(finishIfEnded('b'))return;
       render('コンピュータが考えています…');
       setTimeout(()=>{
-        const m=bestMove();if(m)board=apply(board,...m);
-        turn='w';if(!finishIfEnded('w'))render(inCheck(board,'w')?'チェック！あなたの番です':'あなたの番です');
+        const m=bestMove();
+        if(m){const cap=!!board[m[2]][m[3]];board=apply(board,...m);lastMove=m;if(cap)sndCapture();else sndMove();}
+        turn='w';if(!finishIfEnded('w')){const chk=inCheck(board,'w');if(chk)sndCheck();render(chk?'チェック！あなたの番です':'あなたの番です');}
       },350);
       return;
     }
   }
   selected=(board[r][c]&&colorOf(board[r][c])==='w')?[r,c]:null;
+  if(selected)sndSelect();
   render('あなたの番です');
 }
 function render(msg){
@@ -195,6 +257,7 @@ function render(msg){
     btn.className='sq '+(((r+c)%2)?'dark':'light');
     if(selected&&selected[0]===r&&selected[1]===c)btn.classList.add('sel');
     if(hints.includes(r+','+c))btn.classList.add('hint');
+    if(lastMove&&((lastMove[0]===r&&lastMove[1]===c)||(lastMove[2]===r&&lastMove[3]===c)))btn.classList.add('last');
     const p=board[r][c];
     if(p){btn.textContent=glyph[p.toUpperCase()];btn.classList.add(colorOf(p)==='w'?'white':'black');}
     btn.onclick=()=>clickSq(r,c);
